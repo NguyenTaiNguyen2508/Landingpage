@@ -4,6 +4,18 @@ Trang giới thiệu Fonez bằng tiếng Việt, dùng HTML, CSS và JavaScript
 
 ## Tài khoản và mua gói
 
+Website chính: [fonez.pages.dev](https://fonez.pages.dev). Cloudflare Pages chạy hai route `functions/api/portal.js` và `functions/api/download.js`; Vercel vẫn dùng adapter trong `api/`. Hai nền tảng dùng chung nghiệp vụ Fetch API ở `lib/`, không duy trì hai bản logic thanh toán. `_routes.json` chỉ chuyển `/api/*` vào Functions; trang/ảnh/phông chữ vẫn là tài nguyên tĩnh.
+
+Theo [routing của Pages Functions](https://developers.cloudflare.com/pages/functions/routing/), thư mục `functions/` nằm ở root repo, độc lập với thư mục output tĩnh. Khi triển khai từ Git, giữ build output tại root như site hiện tại; không dùng chế độ chỉ upload file tĩnh để thay thế bước build Functions. Đã kiểm tra bằng `wrangler pages functions build functions`.
+
+Trên Cloudflare: Workers & Pages → **fonez** → Settings → **Variables and Secrets** → thêm vào **Production**:
+
+- `FONEZ_WEBSITE_ORIGIN`: `https://fonez.pages.dev`.
+- `FONEZ_GATEWAY_URL`: `https://fonez.duckdns.org`.
+- `FONEZ_WEBSITE_PROXY_KEY`: cùng khóa riêng đã đặt trên Gateway; chọn **Encrypt**. Không đưa giá trị vào repo hoặc HTML.
+
+Sau khi lưu, redeploy để Functions nhận các binding mới theo [hướng dẫn Cloudflare](https://developers.cloudflare.com/pages/functions/bindings/#secrets). File `.env.production.local` tại máy triển khai chỉ là bản cấu hình local bị Git bỏ qua; nó không tự cài biến trên Cloudflare. API trả 503 và không cho tạo đơn nếu thiếu cấu hình, không tự suy đoán origin hoặc bỏ qua khóa kết nối.
+
 Yêu cầu mua gửi `expected_user_id` để Gateway so với phiên thật. Khi đổi tài khoản ở tab khác hoặc khi giá thay đổi, người dùng phải chọn/xác nhận lại. Giao diện tách từng lượt xác nhận, không gắn phản hồi đơn cũ vào gói vừa chọn. Proxy không xóa cookie từ phản hồi 401/logout đến muộn; Gateway thu hồi token lúc đăng xuất, cookie cũ hết hạn hoặc được ghi đè khi đăng nhập lại.
 
 `account.html` là trang đăng ký OTP email, đăng nhập, chọn gói, tạo đơn payOS và xem lịch sử. Nút Tài khoản trên đầu landing dẫn đến trang này. Gói và giá lấy từ Gateway qua Node Function `api/portal.js`; không có giá hardcode trong giao diện. Giữ nguyên các luồng tải Store/MSI/Portable.
@@ -14,7 +26,7 @@ Cookie đăng nhập HttpOnly/Secure/SameSite=Lax; access/refresh token desktop 
 
 Gói theo ngày mua trên web giữ trạng thái chờ kích hoạt, bắt đầu thời hạn khi đăng nhập bản app hỗ trợ tính năng này. Credit AI cộng khi Gateway xác nhận tiền. Mã giới thiệu giữ quan hệ hoa hồng; thưởng ngày Realtime được cấp khi kích hoạt trong app. Trang quay lại payOS không tự xác nhận đã trả tiền. Các phản hồi lỗi, thay giá và mã yêu cầu thử lại được xử lý riêng.
 
-Kiểm tra proxy offline bằng `node tools/validate_portal.cjs`. Hướng dẫn đầy đủ về API, migration, rollback và thứ tự phát hành nằm ở `docs/website-purchases.md` trong repo Fonez. Cần triển khai Gateway và app trước khi mở mua gói trên website; chỉ đẩy landing lên GitHub chưa đủ để bật thanh toán.
+Kiểm tra proxy offline bằng `node tools/validate_portal.cjs` và `node tools/validate_pages.cjs`. Hướng dẫn đầy đủ về API, migration, rollback và thứ tự phát hành nằm ở `docs/website-purchases.md` trong repo Fonez. Cần triển khai Gateway và app trước khi mở mua gói trên website; chỉ đẩy landing lên GitHub chưa đủ để bật thanh toán.
 
 ## Xem tại máy
 
