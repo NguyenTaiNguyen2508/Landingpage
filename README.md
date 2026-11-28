@@ -2,6 +2,20 @@
 
 Trang giới thiệu Fonez bằng tiếng Việt, dùng HTML, CSS và JavaScript thuần. Ảnh giao diện, phông chữ và video giới thiệu nằm trong thư mục này.
 
+## Tài khoản và mua gói
+
+Yêu cầu mua gửi `expected_user_id` để Gateway so với phiên thật. Khi đổi tài khoản ở tab khác hoặc khi giá thay đổi, người dùng phải chọn/xác nhận lại. Giao diện tách từng lượt xác nhận, không gắn phản hồi đơn cũ vào gói vừa chọn. Proxy không xóa cookie từ phản hồi 401/logout đến muộn; Gateway thu hồi token lúc đăng xuất, cookie cũ hết hạn hoặc được ghi đè khi đăng nhập lại.
+
+`account.html` là trang đăng ký OTP email, đăng nhập, chọn gói, tạo đơn payOS và xem lịch sử. Nút Tài khoản trên đầu landing dẫn đến trang này. Gói và giá lấy từ Gateway qua Node Function `api/portal.js`; không có giá hardcode trong giao diện. Giữ nguyên các luồng tải Store/MSI/Portable.
+
+Để dùng trên hosting, đặt ba biến môi trường server: `FONEZ_WEBSITE_ORIGIN` (origin HTTPS của website), `FONEZ_GATEWAY_URL` (mặc định `https://fonez.duckdns.org`) và `FONEZ_WEBSITE_PROXY_KEY` (khóa ngẫu nhiên ít nhất 32 ký tự). Gateway cần `FONEZ_WEBSITE_URL` cùng origin và cùng proxy key; đồng thời chạy phiên bản có module `ai_gateway/web_portal.py`. Không đặt khóa vào HTML, JS frontend hoặc commit tệp `.env`.
+
+Cookie đăng nhập HttpOnly/Secure/SameSite=Lax; access/refresh token desktop không được chuyển tới trình duyệt. Phiên web lưu bền trên Gateway nên không phụ thuộc bộ nhớ của một Vercel Function. Proxy yêu cầu đúng Origin cho mọi POST và chỉ chuyển tiếp route được cho phép. Chỉ dùng được đầy đủ trên HTTPS/backend đã cấu hình; máy chủ tĩnh hoặc `file://` không xử lý tài khoản/thanh toán.
+
+Gói theo ngày mua trên web giữ trạng thái chờ kích hoạt, bắt đầu thời hạn khi đăng nhập bản app hỗ trợ tính năng này. Credit AI cộng khi Gateway xác nhận tiền. Mã giới thiệu giữ quan hệ hoa hồng; thưởng ngày Realtime được cấp khi kích hoạt trong app. Trang quay lại payOS không tự xác nhận đã trả tiền. Các phản hồi lỗi, thay giá và mã yêu cầu thử lại được xử lý riêng.
+
+Kiểm tra proxy offline bằng `node tools/validate_portal.cjs`. Hướng dẫn đầy đủ về API, migration, rollback và thứ tự phát hành nằm ở `docs/website-purchases.md` trong repo Fonez. Cần triển khai Gateway và app trước khi mở mua gói trên website; chỉ đẩy landing lên GitHub chưa đủ để bật thanh toán.
+
 ## Xem tại máy
 
 Mở `index.html` để xem trang và phát video giới thiệu. Để xem cả hai bài hướng dẫn YouTube ngay trong trang, chạy máy chủ tĩnh từ thư mục gốc của repo rồi mở địa chỉ bên dưới.

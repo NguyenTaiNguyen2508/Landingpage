@@ -1,0 +1,40 @@
+"use strict";
+const assert=require('node:assert/strict');
+const portal=require('../api/portal.js');
+const originalFetch=global.fetch;
+const previous={...process.env};
+const TOKEN='s'.repeat(43);
+async function invoke(action,method='GET',body,extra={}){
+ const headers={origin:'https://fonez.example','content-type':'application/json',cookie:'__Host-fonez_session='+TOKEN,...extra};
+ const req={url:'/api/portal?action='+action,method,headers,body,socket:{remoteAddress:'127.0.0.1'}};
+ const res={headers:{},setHeader(k,v){this.headers[k.toLowerCase()]=v;},end(value){this.body=JSON.parse(value);}};
+ await portal(req,res);return res;
+}
+(async()=>{
+ process.env.FONEZ_WEBSITE_ORIGIN='https://fonez.example';process.env.FONEZ_WEBSITE_PROXY_KEY='synthetic-only-proxy-key-1234567890';process.env.FONEZ_GATEWAY_URL='https://gateway.example';
+ let requests=[];
+ global.fetch=async(url,options)=>{requests.push({url,options});return {ok:true,status:200,json:async()=>({success:true,session_token:TOKEN})};};
+ const login=await invoke('login','POST',{email:'demo@example.invalid',password:'synthetic-password'});
+ assert.equal(login.statusCode,200);assert.equal(login.body.session_token,undefined);
+ assert.match(login.headers['set-cookie'],/HttpOnly; Secure; SameSite=Lax/);
+ assert.equal(requests[0].url,'https://gateway.example/v2/website/login');
+ assert.equal(requests[0].options.headers.Authorization,'Website '+TOKEN);
+ assert.equal((await invoke('login','POST',{}, {origin:'https://evil.example'})).statusCode,403);
+ assert.equal((await invoke('login','POST',{}, {'content-type':'text/plain'})).statusCode,403);
+ assert.equal((await invoke('activate','POST',{})).statusCode,405);
+ assert.equal((await invoke('order&id=../../admin')).statusCode,400);
+ const valid=await invoke('order&id=aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee');
+ assert.equal(valid.statusCode,200);assert.equal(requests.at(-1).url,'https://gateway.example/v2/website/orders/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee');
+  global.fetch=async()=>({ok:false,status:409,json:async()=>({error:'Giá đã thay đổi.',detail:{message:'Giá đã thay đổi.',error_code:'price_changed'}})});
+  const changed=await invoke('purchase','POST',{});assert.equal(changed.body.code,'price_changed');assert.equal(changed.body.error,'Giá đã thay đổi.');
+ global.fetch=async()=>({ok:false,status:500,json:async()=>({detail:'secret-internal-error'})});
+ assert.equal(JSON.stringify((await invoke('catalog')).body).includes('secret-internal-error'),false);
+ global.fetch=async()=>({ok:false,status:401,json:async()=>({detail:'Expired'})});
+ assert.equal((await invoke('account')).headers['set-cookie'],undefined);
+ global.fetch=async()=>({ok:true,status:200,json:async()=>({success:true})});
+ assert.equal((await invoke('logout','POST',{})).headers['set-cookie'],undefined);
+ global.fetch=async()=>({ok:false,status:409,json:async()=>({detail:{error_code:'account_changed',message:'Tài khoản đã thay đổi.'}})});
+ assert.equal((await invoke('purchase','POST',{})).body.code,'account_changed');
+ process.env.FONEZ_WEBSITE_ORIGIN='';assert.equal((await invoke('catalog')).statusCode,503);
+ console.log('PASS: same-origin CSRF, secure HttpOnly cookie, token withheld from browser, fixed Gateway routes, no web activation route, invalid ID and internal-error masking.');
+})().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{global.fetch=originalFetch;for(const key of ['FONEZ_WEBSITE_ORIGIN','FONEZ_WEBSITE_PROXY_KEY','FONEZ_GATEWAY_URL']){if(previous[key]===undefined)delete process.env[key];else process.env[key]=previous[key];}});

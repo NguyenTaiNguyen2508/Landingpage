@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff"><meta name="referrer" content="same-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <title>Tài khoản và gói dịch vụ · Fonez</title>
+  <link rel="icon" href="./media/fonez-icon.png"><link rel="stylesheet" href="./fonts/google-sans-flex.css">
+  <link rel="stylesheet" href="./styles.css?v=20261128-account"><link rel="stylesheet" href="./account.css?v=20261128">
+  <script src="./account.js?v=20261128-session-fixes" defer></script>
+</head>
+<body>
+  <header class="site-header"><div class="wrap account-header">
+    <a class="brand" href="./index.html" aria-label="Về trang giới thiệu Fonez"><img src="./media/fonez-sidebar-logo.svg" width="178" height="44" alt="Fonez"></a>
+    <nav aria-label="Điều hướng tài khoản"><a href="#plans">Gói dịch vụ</a><a href="#account">Tài khoản</a><a href="./index.html#details-download">Tải Fonez</a></nav>
+  </div></header>
+  <main class="wrap account-main">
+    <noscript><p class="portal-message">Vui lòng bật JavaScript để đăng ký hoặc thanh toán. Bạn vẫn có thể <a href="./index.html#details-download">tải Fonez</a> và đăng ký trong ứng dụng.</p></noscript>
+    <section class="account-intro"><p class="section-tag">Tài khoản Fonez</p><h1>Sẵn sàng cho<br>phiên giao dịch của bạn.</h1><p>Đăng ký, chọn gói và thanh toán ngay trên website. Gói có thời hạn chỉ bắt đầu tính ngày khi bạn đăng nhập ứng dụng Fonez để kích hoạt.</p></section>
+    <p id="page-message" class="portal-message" role="status" aria-live="polite"></p>
+    <section id="account" class="account-section" aria-labelledby="account-title">
+      <div><h2 id="account-title">Một tài khoản.<br>Dùng trên web và ứng dụng.</h2><p class="account-note">Dùng email bạn đã đăng ký trong Fonez. Nếu chưa có tài khoản, bạn có thể tạo ngay bên dưới.</p></div>
+      <div id="auth-panel" class="auth-panel">
+        <div class="auth-tabs" role="group" aria-label="Chọn đăng nhập hoặc đăng ký"><button type="button" id="login-tab" aria-pressed="true">Đăng nhập</button><button type="button" id="register-tab" aria-pressed="false">Tạo tài khoản</button></div>
+        <form id="login-form" method="post" action="./api/portal?action=login"><label>Email<input name="email" type="email" autocomplete="username" maxlength="254" required></label><label>Mật khẩu<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button class="button primary" type="submit">Đăng nhập</button><p class="account-note">Bạn cũng có thể đặt lại mật khẩu trong mục Tài khoản của ứng dụng Fonez.</p></form>
+        <form id="register-form" method="post" action="./api/portal?action=register" hidden><label>Email<input name="email" type="email" autocomplete="email" maxlength="254" required></label><button type="button" id="send-otp" class="button secondary">Gửi mã xác minh</button><p id="otp-message" class="account-note" role="status"></p><label>Mã xác minh email<input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label><label>Mật khẩu<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="256" required></label><label>Nhập lại mật khẩu<input name="confirm_password" type="password" autocomplete="new-password" minlength="8" maxlength="256" required></label><label>Mã giới thiệu <span class="optional">(nếu có)</span><input name="referral_code" autocomplete="off" maxlength="40"></label><p class="account-note">Mã giới thiệu hợp lệ được ghi nhận ngay khi đăng ký. Ngày Realtime được tặng sẽ bắt đầu khi bạn kích hoạt trong ứng dụng.</p><button class="button primary" type="submit">Tạo tài khoản</button></form>
+        <p id="auth-message" class="portal-message" role="status" aria-live="polite"></p>
+      </div>
+      <div id="signed-in" hidden><p class="account-email" id="account-email"></p><p id="account-rights" class="account-note"></p><p id="account-bonus" class="account-note"></p><button type="button" id="logout" class="button secondary">Đăng xuất</button></div>
+    </section>
+    <section id="plans" class="plans-section" aria-labelledby="plans-title"><p class="section-tag">Chọn cách sử dụng</p><h2 id="plans-title">Gói dịch vụ Fonez</h2><p class="account-note">Xem các gói đang mở bán và mức giá hiện tại. Credit AI được cộng sau thanh toán; các gói theo ngày chờ bạn kích hoạt trong ứng dụng.</p><div id="product-tabs" class="product-choices" role="group" aria-label="Loại dịch vụ"></div><p id="catalog-message" class="portal-message" role="status">Đang tải các gói dịch vụ…</p><button type="button" class="button secondary" id="reload-catalog" hidden>Thử tải lại</button><div id="packages" class="package-list"></div></section>
+    <section id="orders-section" class="orders-section" hidden aria-labelledby="orders-title"><h2 id="orders-title">Đơn hàng của bạn</h2><p class="account-note">Đã thanh toán nhưng chưa kích hoạt? Tải Fonez và đăng nhập cùng email. Gói sẽ gắn với máy đăng nhập và bắt đầu tính thời hạn lúc đó. Nếu còn hạn cùng sản phẩm, ngày mới được cộng tiếp.</p><button type="button" id="reload-account" class="button secondary">Cập nhật đơn hàng</button><div id="orders" class="order-list"></div></section>
+  </main>
+  <footer class="wrap account-footer"><a href="./index.html">Giới thiệu Fonez</a><p>Cần hỗ trợ? <a href="https://zalo.me/0989746792" target="_blank" rel="noopener">Nhắn Fonez qua Zalo</a></p></footer>
+  <dialog id="purchase-dialog" aria-labelledby="purchase-title"><div class="dialog-toolbar"><span>Fonez</span><button class="close-dialog" type="button" id="close-purchase" aria-label="Đóng xác nhận mua gói">Đóng ×</button></div><div class="purchase-body"><h2 id="purchase-title">Kiểm tra trước khi thanh toán</h2><p id="purchase-account" class="account-note"></p><p id="purchase-package" class="purchase-package"></p><p id="purchase-price" class="purchase-price"></p><p id="purchase-policy" class="account-note"></p><p id="purchase-message" class="portal-message" role="status"></p><div class="purchase-actions"><button id="confirm-purchase" type="button" class="button primary">Tạo đơn thanh toán</button><a id="checkout-link" class="button primary" target="_blank" rel="noopener" hidden>Mở thanh toán payOS</a></div></div></dialog>
+</body>
+</html>
