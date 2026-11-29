@@ -36,14 +36,49 @@
     finally{sessionRequests.delete(controller);}
   }
   function checkout(url){try{const u=new URL(url);return u.protocol==='https:' && ['pay.payos.vn','checkout.payos.vn'].includes(u.hostname)?u.href:null;}catch{return null;}}
-  function renderAccount(){ $('auth-panel').hidden=!!user;$('signed-in').hidden=!user;$('orders-section').hidden=!user;if(user)$('account-email').textContent=user.email;else {$('orders').replaceChildren();clearTimeout(pollTimer);} }
+  function renderBalance(quota,loading=false){
+    const amount=quota?.remaining_credits,valid=typeof amount==='number'&&Number.isFinite(amount);
+    $('account-balance').textContent=valid?amount.toLocaleString('vi-VN',{maximumFractionDigits:6}):'—';
+    $('balance-note').textContent=loading?'Đang cập nhật số dư…':valid?'Dùng cho các yêu cầu AI Agent trên tài khoản Fonez.':'Chưa đọc được số dư. Bấm Cập nhật số dư để thử lại.';
+  }
+  function renderSubscriptions(subscriptions,loading=false){
+    $('subscription-list').replaceChildren();
+    message('subscriptions-message',loading?'Đang cập nhật gói…':!subscriptions?'Chưa đọc được thông tin gói. Bấm Cập nhật gói để thử lại.':'');
+    if(!subscriptions||loading)return;
+    const labels={active:'Còn hiệu lực',expiring:'Sắp hết hạn',expired:'Đã hết hạn',not_subscribed:'Chưa có gói',revoked:'Đã thu hồi',refunded:'Đã hoàn tiền',machine_mismatch:'Khác máy đang dùng',unbound:'Chưa gắn máy',account_inactive:'Tài khoản bị khóa',payment_revoked:'Thanh toán không hợp lệ',superseded:'Đã gia hạn tiếp'};
+    for(const product of ['realtime_license','ai_trading','telegram_control']){
+      const state=subscriptions[product]||{},pending=state.pending_activation,hasPending=Number.isInteger(pending?.orders)&&pending.orders>0;
+      const row=node('article',undefined,'subscription-row');row.dataset.product=product;
+      const info=node('div'),status=node('p',state.status==='not_subscribed'&&hasPending?'Chờ kích hoạt trong app':labels[state.status]||'Chưa xác định','subscription-status');
+      status.dataset.status=labels[state.status]?state.status:'unknown';info.append(node('h3',PRODUCTS[product]),status);
+      const expiry=typeof state.expires_at==='string'?Date.parse(state.expires_at):NaN;
+      let remaining='—';const seconds=state.remaining_seconds;
+      if(state.status==='expired')remaining='0 ngày';
+      else if(['active','expiring'].includes(state.status)&&typeof seconds==='number'&&Number.isFinite(seconds)&&seconds>0){
+        const days=Math.floor(seconds/86400),hours=Math.floor(seconds%86400/3600);
+        remaining=days?`${days} ngày${hours?' '+hours+' giờ':''}`:hours?`${hours} giờ`:'Dưới 1 giờ';
+      }
+      const details=node('dl',undefined,'subscription-details');
+      for(const [label,value] of [['Hết hạn (giờ VN)',Number.isFinite(expiry)?new Date(expiry).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour12:false}):'—'],['Còn lại',remaining]]){
+        const field=node('div');field.append(node('dt',label),node('dd',value));details.append(field);
+      }
+      row.append(info,details);
+      if(hasPending){const days=Number.isInteger(pending.duration_days)&&pending.duration_days>0?` (${pending.duration_days} ngày)`:'';row.append(node('p',`${pending.orders} đơn đã thanh toán${days}, chờ kích hoạt trong app. Đăng nhập Fonez cùng email để bắt đầu tính hạn hoặc cộng tiếp vào gói hiện tại.`,'subscription-pending'));}
+      $('subscription-list').append(row);
+    }
+  }
+  function renderAccount(){ $('auth-panel').hidden=!!user;$('signed-in').hidden=!user;$('orders-section').hidden=!user;$('subscriptions-section').hidden=!user;if(user)$('account-email').textContent=user.email;else {$('account-email').textContent='';renderBalance(null);renderSubscriptions(null);$('reload-balance').disabled=false;$('reload-subscriptions').disabled=false;$('orders').replaceChildren();clearTimeout(pollTimer);} }
   function authView(register){$('register-form').hidden=!register;$('login-form').hidden=register;$('register-tab').setAttribute('aria-pressed',String(register));$('login-tab').setAttribute('aria-pressed',String(!register));message('auth-message','');}
   $('login-tab').onclick=()=>authView(false);$('register-tab').onclick=()=>authView(true);
   async function account(){
-    const version=++accountVersion,data=await api('account');if(version!==accountVersion)throw stale();
+    const version=++accountVersion;renderBalance(null,true);renderSubscriptions(null,true);$('reload-balance').disabled=true;$('reload-subscriptions').disabled=true;
+    let data;
+    try{data=await api('account');if(version!==accountVersion)throw stale();}
+    catch(e){if(version===accountVersion){renderBalance(null);renderSubscriptions(null);}throw e;}
+    finally{if(version===accountVersion){$('reload-balance').disabled=false;$('reload-subscriptions').disabled=false;}}
     if(user&&user.id!==data.user.id){invalidateRequests();chosen=null;closePurchase();message('page-message','Tài khoản đã thay đổi. Vui lòng kiểm tra trước khi chọn gói.');}
-    user=data.user;renderAccount();
-    $('account-rights').textContent=data.realtime?.latest_license?.expires_at?'Realtime hiện tại: đến '+new Date(data.realtime.latest_license.expires_at).toLocaleString('vi-VN'):'Các gói mua trên website sẽ xuất hiện trong đơn hàng bên dưới.';
+    user=data.user;renderAccount();renderBalance(data.quota);
+    renderSubscriptions(data.subscriptions);
     $('account-bonus').textContent=data.referral_bonus?.pending?`Bạn có ${data.referral_bonus.days} ngày Realtime được tặng, đang chờ kích hoạt trong app.`:'';
     renderOrders(data.orders||[]);const a=readAttempt();if(a?.orderId&&(data.orders||[]).some(o=>o.id===a.orderId&&!['pending','provider_error'].includes(o.status)))removeAttempt(a.orderId);
     return data;
@@ -136,6 +171,9 @@
       else if(order.status==='fulfilled'){removeAttempt(id);message('page-message',order.activation_status==='awaiting_activation'?'Đã xác nhận thanh toán. Bạn có thể đăng nhập ứng dụng Fonez để kích hoạt gói.':'Đơn hàng đã hoàn tất.');if(dialogOrderId===id)closePurchase();}
     }catch(e){if(!quiet(e))message('page-message',e.message,true);}
   }
-  $('reload-account').onclick=syncSession;$('reload-catalog').onclick=loadCatalog;
+  $('reload-account').onclick=syncSession;
+  $('reload-balance').onclick=()=>{message('page-message','');syncSession();};
+  $('reload-subscriptions').onclick=()=>{message('page-message','');syncSession();};
+  $('reload-catalog').onclick=loadCatalog;
   loadCatalog();account().then(()=>{const id=new URL(location.href).searchParams.get('order');if(id&&/^[a-f0-9-]{36}$/.test(id))pollOrder(id);}).catch(e=>{if(user&&!quiet(e))message('page-message',e.message,true);});
 })();

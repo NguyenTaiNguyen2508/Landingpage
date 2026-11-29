@@ -6,8 +6,8 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>Tài khoản và gói dịch vụ · Fonez</title>
   <link rel="icon" href="./favicon.svg?v=20261129-round" type="image/svg+xml"><link rel="stylesheet" href="./fonts/google-sans-flex.css">
-  <link rel="stylesheet" href="./styles.css?v=20261129-actions"><link rel="stylesheet" href="./account.css?v=20261129-actions">
-  <script src="./account.js?v=20261129-actions" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=20261129-balance"><link rel="stylesheet" href="./account.css?v=20261129-subscriptions">
+  <script src="./account.js?v=20261129-subscriptions" defer></script>
 </head>
 <body>
   <header class="site-header"><div class="wrap account-header">
@@ -26,7 +26,22 @@
         <form id="register-form" method="post" action="./api/portal?action=register" hidden><label>Email<input name="email" type="email" autocomplete="email" maxlength="254" required></label><button type="button" id="send-otp" class="button secondary">Gửi mã xác minh</button><p id="otp-message" class="account-note" role="status"></p><label>Mã xác minh email<input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label><label>Mật khẩu<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="256" required></label><label>Nhập lại mật khẩu<input name="confirm_password" type="password" autocomplete="new-password" minlength="8" maxlength="256" required></label><label>Mã giới thiệu <span class="optional">(nếu có)</span><input name="referral_code" autocomplete="off" maxlength="40"></label><p class="account-note">Mã giới thiệu hợp lệ được ghi nhận ngay khi đăng ký. Ngày Realtime được tặng sẽ bắt đầu khi bạn kích hoạt trong ứng dụng.</p><button class="button primary" type="submit">Tạo tài khoản</button></form>
         <p id="auth-message" class="portal-message" role="status" aria-live="polite"></p>
       </div>
-      <div id="signed-in" hidden><p class="account-email" id="account-email"></p><p id="account-rights" class="account-note"></p><p id="account-bonus" class="account-note"></p><button type="button" id="logout" class="button secondary">Đăng xuất</button></div>
+      <div id="signed-in" hidden>
+        <p class="account-email" id="account-email"></p>
+        <section class="account-balance" aria-labelledby="balance-title">
+          <h3 id="balance-title">Số dư credit AI</h3>
+          <p class="balance-amount" aria-live="polite" aria-atomic="true"><strong id="account-balance">—</strong> <span>credit</span></p>
+          <p id="balance-note" class="account-note">Dùng cho các yêu cầu AI Agent trên tài khoản Fonez.</p>
+          <button type="button" id="reload-balance" class="button secondary">Cập nhật số dư</button>
+        </section>
+        <p id="account-bonus" class="account-note"></p><button type="button" id="logout" class="button secondary">Đăng xuất</button>
+      </div>
+    </section>
+    <section id="subscriptions-section" class="subscriptions-section" hidden aria-labelledby="subscriptions-title">
+      <div class="subscriptions-heading"><h2 id="subscriptions-title">Gói của bạn</h2><button type="button" id="reload-subscriptions" class="button secondary">Cập nhật gói</button></div>
+      <p class="account-note">Thời hạn theo giờ Việt Nam. Thời gian còn lại được cập nhật mỗi lần tải thông tin tài khoản.</p>
+      <p id="subscriptions-message" class="portal-message" role="status"></p>
+      <div id="subscription-list" class="subscription-list"></div>
     </section>
     <section id="plans" class="plans-section" aria-labelledby="plans-title"><p class="section-tag">Chọn cách sử dụng</p><h2 id="plans-title">Gói dịch vụ Fonez</h2><p class="account-note">Xem các gói đang mở bán và mức giá hiện tại. Credit AI được cộng sau thanh toán; các gói theo ngày chờ bạn kích hoạt trong ứng dụng.</p><div id="product-tabs" class="product-choices" role="group" aria-label="Loại dịch vụ"></div><p id="catalog-message" class="portal-message" role="status">Đang tải các gói dịch vụ…</p><button type="button" class="button secondary" id="reload-catalog" hidden>Thử tải lại</button><div id="packages" class="package-list"></div></section>
     <section id="orders-section" class="orders-section" hidden aria-labelledby="orders-title"><h2 id="orders-title">Đơn hàng của bạn</h2><p class="account-note">Đã thanh toán nhưng chưa kích hoạt? Tải Fonez và đăng nhập cùng email. Gói sẽ gắn với máy đăng nhập và bắt đầu tính thời hạn lúc đó. Nếu còn hạn cùng sản phẩm, ngày mới được cộng tiếp.</p><button type="button" id="reload-account" class="button secondary">Cập nhật đơn hàng</button><div id="orders" class="order-list"></div></section>

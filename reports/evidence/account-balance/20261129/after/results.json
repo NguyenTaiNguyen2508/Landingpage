@@ -1,0 +1,31 @@
+{
+  "passed": 25,
+  "checks": [
+    "header 320",
+    "header 390",
+    "header 600",
+    "header 601",
+    "header 820",
+    "header 1200",
+    "header 1360",
+    "header 1361",
+    "header 1366",
+    "header 1440",
+    "header 1600",
+    "header 1601",
+    "header 1920",
+    "login entry uses existing form",
+    "balance layout 320",
+    "balance layout 390",
+    "balance layout 820",
+    "balance layout 1440",
+    "real zero is visible",
+    "missing balance is not zero",
+    "failure clears stale balance then recovers",
+    "payment status refresh updates balance",
+    "focus updates spent credit",
+    "account switch never retains previous balance",
+    "logout discards delayed balance"
+  ],
+  "pageErrors": []
+}
